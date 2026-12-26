@@ -6,6 +6,7 @@ import { migrate } from './src/db/schema';
 import { addWorker, listWorkers, type Worker } from './src/db/workers';
 import WorkerDetail from './src/WorkerDetail';
 import Orchards from './src/Orchards';
+import Summary from './src/Summary';
 import { s, tl } from './src/styles';
 
 function Isciler() {
@@ -62,14 +63,14 @@ function Isciler() {
 }
 
 function Ana() {
-  const [sekme, setSekme] = useState<'isci' | 'bahce'>('isci');
+  const [sekme, setSekme] = useState<'isci' | 'bahce' | 'ozet'>('isci');
   return (
     <View style={s.kok}>
-      {sekme === 'isci' ? <Isciler /> : <Orchards />}
+      {sekme === 'isci' ? <Isciler /> : sekme === 'bahce' ? <Orchards /> : <Summary />}
       <SafeAreaView edges={['bottom']} style={s.yanyana}>
-        {(['isci', 'bahce'] as const).map((k) => (
+        {(['isci', 'bahce', 'ozet'] as const).map((k) => (
           <Pressable key={k} style={[s.sekme, sekme === k && s.sekmeSecili]} onPress={() => setSekme(k)}>
-            <Text style={s.ad}>{k === 'isci' ? 'İşçiler' : 'Bahçeler'}</Text>
+            <Text style={s.ad}>{{ isci: 'İşçiler', bahce: 'Bahçeler', ozet: 'Özet' }[k]}</Text>
           </Pressable>
         ))}
       </SafeAreaView>
