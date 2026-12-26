@@ -1,20 +1,71 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
+import { migrate } from './src/db/schema';
+import { addWorker, listWorkers, type Worker } from './src/db/workers';
+import WorkerDetail from './src/WorkerDetail';
+import { s, tl } from './src/styles';
 
-export default function App() {
+function Isciler() {
+  const db = useSQLiteContext();
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [name, setName] = useState('');
+  const [wage, setWage] = useState('');
+  const [secili, setSecili] = useState<Worker | null>(null);
+
+  const yukle = useCallback(async () => setWorkers(await listWorkers(db)), [db]);
+  useEffect(() => { yukle(); }, [yukle]);
+
+  async function kaydet() {
+    const tutar = Math.round(Number(wage.replace(',', '.')) * 100);
+    if (!name.trim() || !(tutar > 0)) {
+      Alert.alert('Eksik bilgi', 'İşçi adını ve günlük yevmiyeyi (yalnızca rakam) yazın.');
+      return;
+    }
+    await addWorker(db, name.trim(), tutar);
+    setName('');
+    setWage('');
+    await yukle();
+  }
+
+  const geri = useCallback(() => { setSecili(null); yukle(); }, [yukle]);
+  if (secili) return <WorkerDetail worker={secili} onBack={geri} />;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={s.ekran}>
+      <Text style={s.baslik}>İşçiler</Text>
+      <TextInput style={s.girdi} placeholder="Ad soyad" placeholderTextColor="#6b6b5f"
+        value={name} onChangeText={setName} />
+      <TextInput style={s.girdi} placeholder="Günlük yevmiye (TL)" placeholderTextColor="#6b6b5f"
+        value={wage} onChangeText={setWage} keyboardType="decimal-pad" />
+      <Pressable style={s.dugme} onPress={kaydet}>
+        <Text style={s.dugmeYazi}>İşçi ekle</Text>
+      </Pressable>
+      <FlatList
+        data={workers}
+        keyExtractor={(w) => w.id}
+        ListEmptyComponent={<Text style={s.alt}>Henüz işçi yok. İlk işçiyi yukarıdan ekleyin.</Text>}
+        renderItem={({ item }) => (
+          <Pressable style={s.satir} onPress={() => setSecili(item)}>
+            <View>
+              <Text style={s.ad}>{item.name}</Text>
+              <Text style={s.alt}>Yevmiye: {tl(item.daily_wage)}</Text>
+            </View>
+            <Text style={s.ad}>Alacak: {tl(item.balance)}</Text>
+          </Pressable>
+        )}
+      />
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <SQLiteProvider databaseName="findik.db" onInit={migrate}>
+        <Isciler />
+      </SQLiteProvider>
+    </SafeAreaProvider>
+  );
+}

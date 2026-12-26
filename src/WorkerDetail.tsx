@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, BackHandler, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSQLiteContext } from 'expo-sqlite';
+import { addPayment, addWorkDay, deleteRecord, listRecords, type Kayit } from './db/records';
+import type { Worker } from './db/workers';
+import { s, tl } from './styles';
+
+const adlar = { gun: 'Çalışma', avans: 'Avans', odeme: 'Ödeme' };
+
+export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBack: () => void }) {
+  const db = useSQLiteContext();
+  const [kayitlar, setKayitlar] = useState<Kayit[]>([]);
+  const [tutar, setTutar] = useState('');
+
+  const yukle = useCallback(async () => setKayitlar(await listRecords(db, worker.id)), [db, worker.id]);
+  useEffect(() => { yukle(); }, [yukle]);
+  useEffect(() => {
+    const geri = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    return () => geri.remove();
+  }, [onBack]);
+
+  const alacak = kayitlar.reduce((t, k) => t + (k.kind === 'gun' ? k.amount : -k.amount), 0);
+
+  async function calisti() {
+    if (!(await addWorkDay(db, worker.id, worker.daily_wage))) {
+      Alert.alert('Zaten kayıtlı', 'Bu işçinin bugünkü çalışması daha önce eklenmiş.');
+    }
+    await yukle();
+  }
+
+  async function odemeEkle(tur: 'avans' | 'odeme') {
+    const kurus = Math.round(Number(tutar.replace(',', '.')) * 100);
+    if (!(kurus > 0)) {
+      Alert.alert('Tutar eksik', 'Tutarı yalnızca rakamla yazın.');
+      return;
+    }
+    await addPayment(db, worker.id, kurus, tur);
+    setTutar('');
+    await yukle();
+  }
+
+  function sil(k: Kayit) {
+    Alert.alert('Kayıt silinsin mi?', `${adlar[k.kind]}, ${tl(k.amount)}`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Sil', style: 'destructive', onPress: async () => { await deleteRecord(db, k); await yukle(); } },
+    ]);
+  }
+
+  return (
+    <SafeAreaView style={s.ekran}>
+      <Pressable onPress={onBack}><Text style={s.ad}>‹ İşçiler</Text></Pressable>
+      <Text style={s.baslik}>{worker.name}</Text>
+      <Text style={s.ad}>Kalan alacak: {tl(alacak)}</Text>
+      <Pressable style={s.dugme} onPress={calisti}>
+        <Text style={s.dugmeYazi}>Bugün çalıştı ({tl(worker.daily_wage)})</Text>
+      </Pressable>
+      <TextInput style={s.girdi} placeholder="Tutar (TL)" placeholderTextColor="#6b6b5f"
+        value={tutar} onChangeText={setTutar} keyboardType="decimal-pad" />
+      <View style={s.yanyana}>
+        <Pressable style={[s.dugme, s.esit]} onPress={() => odemeEkle('avans')}>
+          <Text style={s.dugmeYazi}>Avans ver</Text>
+        </Pressable>
+        <Pressable style={[s.dugme, s.esit]} onPress={() => odemeEkle('odeme')}>
+          <Text style={s.dugmeYazi}>Ödeme yap</Text>
+        </Pressable>
+      </View>
+      <FlatList
+        data={kayitlar}
+        keyExtractor={(k) => k.id}
+        ListEmptyComponent={<Text style={s.alt}>Henüz kayıt yok.</Text>}
+        renderItem={({ item }) => (
+          <Pressable style={s.satir} onLongPress={() => sil(item)}>
+            <View>
+              <Text style={s.ad}>{adlar[item.kind]}</Text>
+              <Text style={s.alt}>{item.date.split('-').reverse().join('.')}</Text>
+            </View>
+            <Text style={s.ad}>{tl(item.amount)}</Text>
+          </Pressable>
+        )}
+      />
+    </SafeAreaView>
+  );
+}
