@@ -3,8 +3,10 @@ import { Alert, BackHandler, FlatList, Pressable, Text, TextInput, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { addHarvest, addOrchard, deleteHarvest, listHarvests, listOrchards, type Bahce, type Hasat } from './db/orchards';
+import DateStepper from './DateStepper';
 import Edit from './Edit';
 import Report from './Report';
+import { bugun } from './db/records';
 import { s } from './styles';
 
 // Boşsa null, geçersizse NaN döner.
@@ -15,6 +17,7 @@ function Detay({ bahce, onBack }: { bahce: Bahce; onBack: () => void }) {
   const [hasatlar, setHasatlar] = useState<Hasat[]>([]);
   const [cuval, setCuval] = useState('');
   const [kg, setKg] = useState('');
+  const [tarih, setTarih] = useState(bugun);
   const [duzenle, setDuzenle] = useState(false);
 
   const yukle = useCallback(async () => setHasatlar(await listHarvests(db, bahce.id)), [db, bahce.id]);
@@ -31,7 +34,7 @@ function Detay({ bahce, onBack }: { bahce: Bahce; onBack: () => void }) {
       Alert.alert('Bilgi eksik', 'Çuval sayısını yazın. Kilo isteğe bağlıdır.');
       return;
     }
-    await addHarvest(db, bahce.id, c, k);
+    await addHarvest(db, bahce.id, c, k, tarih);
     setCuval('');
     setKg('');
     await yukle();
@@ -58,6 +61,7 @@ function Detay({ bahce, onBack }: { bahce: Bahce; onBack: () => void }) {
       <Text style={s.baslik}>{bahce.name}</Text>
       <Pressable onPress={() => setDuzenle(true)}><Text style={s.ad}>Düzenle veya sil</Text></Pressable>
       <Text style={s.ad}>Bu yıl: {hasatlar.reduce((t, h) => t + h.sacks, 0)} çuval</Text>
+      <DateStepper date={tarih} onChange={setTarih} />
       <TextInput style={s.girdi} placeholder="Çuval sayısı" placeholderTextColor="#6b6b5f"
         value={cuval} onChangeText={setCuval} keyboardType="decimal-pad" />
       <TextInput style={s.girdi} placeholder="Kilo (isteğe bağlı)" placeholderTextColor="#6b6b5f"

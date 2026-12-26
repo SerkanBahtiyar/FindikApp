@@ -49,7 +49,7 @@ function Isciler() {
       </Pressable>
       {workers.length > 0 && (
         <Pressable style={s.dugme} onPress={() => setYoklama(true)}>
-          <Text style={s.dugmeYazi}>Bugünün yoklamasını al</Text>
+          <Text style={s.dugmeYazi}>Yoklama al</Text>
         </Pressable>
       )}
       <FlatList

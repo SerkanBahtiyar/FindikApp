@@ -26,12 +26,12 @@ export function listHarvests(db: SQLiteDatabase, orchardId: string) {
     orchardId, `season-${new Date().getFullYear()}`);
 }
 
-export async function addHarvest(db: SQLiteDatabase, orchardId: string, sacks: number, kg: number | null) {
-  const yil = new Date().getFullYear();
+export async function addHarvest(db: SQLiteDatabase, orchardId: string, sacks: number, kg: number | null, date = bugun()) {
+  const yil = Number(date.slice(0, 4));
   await db.runAsync('INSERT OR IGNORE INTO seasons (id, year) VALUES (?, ?)', `season-${yil}`, yil);
   await db.runAsync(
     'INSERT INTO harvests (id, orchard_id, season_id, date, sacks, kg) VALUES (?, ?, ?, ?, ?, ?)',
-    randomUUID(), orchardId, `season-${yil}`, bugun(), sacks, kg);
+    randomUUID(), orchardId, `season-${yil}`, date, sacks, kg);
 }
 
 export function deleteHarvest(db: SQLiteDatabase, id: string) {

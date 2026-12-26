@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { addPayment, addWorkDay, bugun, deleteRecord, listRecords, type Kayit } from './db/records';
 import type { Worker } from './db/workers';
+import DateStepper from './DateStepper';
 import Edit from './Edit';
 import { s, tl } from './styles';
 
@@ -13,6 +14,7 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
   const db = useSQLiteContext();
   const [kayitlar, setKayitlar] = useState<Kayit[]>([]);
   const [tutar, setTutar] = useState('');
+  const [tarih, setTarih] = useState(bugun);
   const [duzenle, setDuzenle] = useState(false);
 
   const yukle = useCallback(async () => setKayitlar(await listRecords(db, worker.id)), [db, worker.id]);
@@ -39,8 +41,8 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
   }
 
   async function calisti() {
-    if (!(await addWorkDay(db, worker.id, worker.daily_wage))) {
-      Alert.alert('Zaten kayıtlı', 'Bu işçinin bugünkü çalışması daha önce eklenmiş.');
+    if (!(await addWorkDay(db, worker.id, worker.daily_wage, tarih))) {
+      Alert.alert('Zaten kayıtlı', 'Bu işçinin seçili gündeki çalışması daha önce eklenmiş.');
     }
     await yukle();
   }
@@ -51,7 +53,7 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
       Alert.alert('Tutar eksik', 'Tutarı yalnızca rakamla yazın.');
       return;
     }
-    await addPayment(db, worker.id, kurus, tur);
+    await addPayment(db, worker.id, kurus, tur, tarih);
     setTutar('');
     await yukle();
   }
@@ -77,8 +79,9 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
       <Text style={s.baslik}>{worker.name}</Text>
       <Pressable onPress={() => setDuzenle(true)}><Text style={s.ad}>Düzenle veya sil</Text></Pressable>
       <Text style={s.ad}>Kalan alacak: {tl(alacak)}</Text>
+      <DateStepper date={tarih} onChange={setTarih} />
       <Pressable style={s.dugme} onPress={calisti}>
-        <Text style={s.dugmeYazi}>Bugün çalıştı ({tl(worker.daily_wage)})</Text>
+        <Text style={s.dugmeYazi}>Çalıştı olarak ekle ({tl(worker.daily_wage)})</Text>
       </Pressable>
       <TextInput style={s.girdi} placeholder="Tutar (TL)" placeholderTextColor="#6b6b5f"
         value={tutar} onChangeText={setTutar} keyboardType="decimal-pad" />

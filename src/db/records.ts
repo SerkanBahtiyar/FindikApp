@@ -10,8 +10,8 @@ export function bugun() {
 }
 
 // İçinde bulunulan yılın sezonu yoksa oluşturur.
-async function sezonId(db: SQLiteDatabase) {
-  const yil = new Date().getFullYear();
+async function sezonId(db: SQLiteDatabase, tarih: string) {
+  const yil = Number(tarih.slice(0, 4));
   const id = `season-${yil}`;
   await db.runAsync('INSERT OR IGNORE INTO seasons (id, year) VALUES (?, ?)', id, yil);
   return id;
@@ -28,21 +28,21 @@ export function listRecords(db: SQLiteDatabase, workerId: string) {
 }
 
 // Aynı işçiye aynı gün ikinci kez yazılmaz.
-export async function addWorkDay(db: SQLiteDatabase, workerId: string, wage: number) {
+export async function addWorkDay(db: SQLiteDatabase, workerId: string, wage: number, date = bugun()) {
   const var_ = await db.getFirstAsync(
     'SELECT id FROM work_days WHERE worker_id = ? AND date = ? AND deleted_at IS NULL',
-    workerId, bugun());
+    workerId, date);
   if (var_) return false;
   await db.runAsync(
     'INSERT INTO work_days (id, worker_id, season_id, date, wage) VALUES (?, ?, ?, ?, ?)',
-    randomUUID(), workerId, await sezonId(db), bugun(), wage);
+    randomUUID(), workerId, await sezonId(db, date), date, wage);
   return true;
 }
 
-export async function addPayment(db: SQLiteDatabase, workerId: string, amount: number, type: 'avans' | 'odeme') {
+export async function addPayment(db: SQLiteDatabase, workerId: string, amount: number, type: 'avans' | 'odeme', date = bugun()) {
   await db.runAsync(
     'INSERT INTO payments (id, worker_id, season_id, amount, date, type) VALUES (?, ?, ?, ?, ?, ?)',
-    randomUUID(), workerId, await sezonId(db), amount, bugun(), type);
+    randomUUID(), workerId, await sezonId(db, date), amount, date, type);
 }
 
 export function deleteRecord(db: SQLiteDatabase, k: Kayit) {

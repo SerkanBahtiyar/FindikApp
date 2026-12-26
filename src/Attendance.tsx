@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, BackHandler, FlatList, Pressable, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
+import DateStepper from './DateStepper';
 import { addWorkDay, bugun } from './db/records';
 import type { Worker } from './db/workers';
 import { s, tl } from './styles';
@@ -9,15 +10,16 @@ import { s, tl } from './styles';
 export default function Attendance({ workers, onBack }: { workers: Worker[]; onBack: () => void }) {
   const db = useSQLiteContext();
   const [kayitli, setKayitli] = useState<string[]>([]);
+  const [tarih, setTarih] = useState(bugun);
   const [secilen, setSecilen] = useState<string[]>([]);
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
   const yukle = useCallback(async () => {
     const r = await db.getAllAsync<{ worker_id: string }>(
-      'SELECT worker_id FROM work_days WHERE date = ? AND deleted_at IS NULL', bugun());
+      'SELECT worker_id FROM work_days WHERE date = ? AND deleted_at IS NULL', tarih);
     setKayitli(r.map((x) => x.worker_id));
-  }, [db]);
-  useEffect(() => { yukle(); }, [yukle]);
+  }, [db, tarih]);
+  useEffect(() => { setSecilen([]); yukle(); }, [yukle]);
   useEffect(() => {
     const geri = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
     return () => geri.remove();
@@ -31,12 +33,12 @@ export default function Attendance({ workers, onBack }: { workers: Worker[]; onB
 
   async function kaydet() {
     if (!secilen.length) {
-      Alert.alert('Seçim yok', 'Bugün çalışan işçileri işaretleyin.');
+      Alert.alert('Seçim yok', 'Çalışan işçileri işaretleyin.');
       return;
     }
     setKaydediliyor(true);
     for (const w of bekleyen.filter((x) => secilen.includes(x.id))) {
-      await addWorkDay(db, w.id, w.daily_wage);
+      await addWorkDay(db, w.id, w.daily_wage, tarih);
     }
     onBack();
   }
@@ -44,7 +46,8 @@ export default function Attendance({ workers, onBack }: { workers: Worker[]; onB
   return (
     <SafeAreaView style={s.ekran}>
       <Pressable onPress={onBack}><Text style={s.ad}>‹ İşçiler</Text></Pressable>
-      <Text style={s.baslik}>Bugünün yoklaması</Text>
+      <Text style={s.baslik}>Yoklama</Text>
+      <DateStepper date={tarih} onChange={setTarih} />
       <Pressable onPress={() => setSecilen(hepsiSecili ? [] : bekleyen.map((w) => w.id))}>
         <Text style={s.ad}>{hepsiSecili ? 'Seçimi kaldır' : 'Tümünü seç'}</Text>
       </Pressable>
