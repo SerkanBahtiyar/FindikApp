@@ -2,7 +2,7 @@ import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
 
 // Sıra önemli: bağlı olunan tablolar önce yüklenir.
 const tablolar = ['seasons', 'orchards', 'workers', 'work_days', 'payments',
-  'harvests', 'expenses', 'sales', 'ripeness_photos'];
+  'harvests', 'expenses', 'sales', 'dryings', 'ripeness_photos'];
 
 export async function exportData(db: SQLiteDatabase) {
   const veri: Record<string, unknown[]> = {};

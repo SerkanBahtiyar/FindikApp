@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { addHarvest, addOrchard, deleteHarvest, listHarvests, listOrchards, type Bahce, type Hasat } from './db/orchards';
 import DateStepper from './DateStepper';
+import Drying from './Drying';
 import Edit from './Edit';
 import Report from './Report';
 import { bugun } from './db/records';
@@ -19,6 +20,7 @@ function Detay({ bahce, onBack }: { bahce: Bahce; onBack: () => void }) {
   const [kg, setKg] = useState('');
   const [tarih, setTarih] = useState(bugun);
   const [duzenle, setDuzenle] = useState(false);
+  const [kurutma, setKurutma] = useState(false);
 
   const yukle = useCallback(async () => setHasatlar(await listHarvests(db, bahce.id)), [db, bahce.id]);
   useEffect(() => { yukle(); }, [yukle]);
@@ -47,6 +49,8 @@ function Detay({ bahce, onBack }: { bahce: Bahce; onBack: () => void }) {
     ]);
   }
 
+  if (kurutma) return <Drying orchardId={bahce.id} onBack={() => setKurutma(false)} />;
+
   if (duzenle) {
     return (
       <Edit table="orchards" id={bahce.id} name={bahce.name} value={bahce.donum ? String(bahce.donum) : ''}
@@ -68,6 +72,9 @@ function Detay({ bahce, onBack }: { bahce: Bahce; onBack: () => void }) {
         value={kg} onChangeText={setKg} keyboardType="decimal-pad" />
       <Pressable style={s.dugme} onPress={kaydet}>
         <Text style={s.dugmeYazi}>Hasat ekle</Text>
+      </Pressable>
+      <Pressable style={s.dugme} onPress={() => setKurutma(true)}>
+        <Text style={s.dugmeYazi}>Kurutma ve randıman</Text>
       </Pressable>
       <FlatList
         data={hasatlar}

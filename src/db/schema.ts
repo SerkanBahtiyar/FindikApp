@@ -26,6 +26,8 @@ const tablolar: Record<string, string> = {
     category TEXT NOT NULL, amount INTEGER NOT NULL, date TEXT NOT NULL`,
   sales: `season_id TEXT NOT NULL REFERENCES seasons(id),
     kg REAL NOT NULL, unit_price INTEGER NOT NULL, date TEXT NOT NULL`,
+  dryings: `orchard_id TEXT NOT NULL REFERENCES orchards(id),
+    date TEXT NOT NULL, wet_kg REAL, dry_kg REAL, sample_g REAL, kernel_g REAL`,
   ripeness_photos: `orchard_id TEXT NOT NULL REFERENCES orchards(id),
     date TEXT NOT NULL, photo_uri TEXT NOT NULL,
     label TEXT CHECK (label IN ('erken','yaklasiyor','uygun')),
