@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, BackHandler, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, BackHandler, FlatList, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
-import { addPayment, addWorkDay, deleteRecord, listRecords, type Kayit } from './db/records';
+import { addPayment, addWorkDay, bugun, deleteRecord, listRecords, type Kayit } from './db/records';
 import type { Worker } from './db/workers';
 import { s, tl } from './styles';
 
@@ -21,6 +21,20 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
   }, [onBack]);
 
   const alacak = kayitlar.reduce((t, k) => t + (k.kind === 'gun' ? k.amount : -k.amount), 0);
+
+  async function paylas() {
+    const gunler = kayitlar.filter((k) => k.kind === 'gun');
+    const hakedis = gunler.reduce((t, k) => t + k.amount, 0);
+    await Share.share({
+      message: [
+        `${worker.name}, hesap dökümü (${bugun().split('-').reverse().join('.')})`,
+        `Çalışılan gün: ${gunler.length}`,
+        `Hak ediş: ${tl(hakedis)}`,
+        `Avans ve ödemeler: ${tl(hakedis - alacak)}`,
+        `Kalan alacak: ${tl(alacak)}`,
+      ].join('\n'),
+    });
+  }
 
   async function calisti() {
     if (!(await addWorkDay(db, worker.id, worker.daily_wage))) {
@@ -65,6 +79,9 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
           <Text style={s.dugmeYazi}>Ödeme yap</Text>
         </Pressable>
       </View>
+      <Pressable style={s.dugme} onPress={paylas}>
+        <Text style={s.dugmeYazi}>Hesap dökümünü paylaş</Text>
+      </Pressable>
       <FlatList
         data={kayitlar}
         keyExtractor={(k) => k.id}

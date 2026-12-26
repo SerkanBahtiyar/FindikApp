@@ -5,6 +5,7 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { migrate } from './src/db/schema';
 import { addWorker, listWorkers, type Worker } from './src/db/workers';
 import WorkerDetail from './src/WorkerDetail';
+import Attendance from './src/Attendance';
 import Orchards from './src/Orchards';
 import Summary from './src/Summary';
 import { s, tl } from './src/styles';
@@ -15,6 +16,7 @@ function Isciler() {
   const [name, setName] = useState('');
   const [wage, setWage] = useState('');
   const [secili, setSecili] = useState<Worker | null>(null);
+  const [yoklama, setYoklama] = useState(false);
 
   const yukle = useCallback(async () => setWorkers(await listWorkers(db)), [db]);
   useEffect(() => { yukle(); }, [yukle]);
@@ -31,8 +33,9 @@ function Isciler() {
     await yukle();
   }
 
-  const geri = useCallback(() => { setSecili(null); yukle(); }, [yukle]);
+  const geri = useCallback(() => { setSecili(null); setYoklama(false); yukle(); }, [yukle]);
   if (secili) return <WorkerDetail worker={secili} onBack={geri} />;
+  if (yoklama) return <Attendance workers={workers} onBack={geri} />;
 
   return (
     <SafeAreaView style={s.ekran}>
@@ -44,6 +47,11 @@ function Isciler() {
       <Pressable style={s.dugme} onPress={kaydet}>
         <Text style={s.dugmeYazi}>İşçi ekle</Text>
       </Pressable>
+      {workers.length > 0 && (
+        <Pressable style={s.dugme} onPress={() => setYoklama(true)}>
+          <Text style={s.dugmeYazi}>Bugünün yoklamasını al</Text>
+        </Pressable>
+      )}
       <FlatList
         data={workers}
         keyExtractor={(w) => w.id}
