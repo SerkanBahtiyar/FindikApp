@@ -3,6 +3,7 @@ import { Alert, BackHandler, FlatList, Pressable, Text, TextInput, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { addHarvest, addOrchard, deleteHarvest, listHarvests, listOrchards, type Bahce, type Hasat } from './db/orchards';
+import Report from './Report';
 import { s } from './styles';
 
 // Boşsa null, geçersizse NaN döner.
@@ -74,10 +75,11 @@ export default function Orchards() {
   const [ad, setAd] = useState('');
   const [donum, setDonum] = useState('');
   const [secili, setSecili] = useState<Bahce | null>(null);
+  const [rapor, setRapor] = useState(false);
 
   const yukle = useCallback(async () => setBahceler(await listOrchards(db)), [db]);
   useEffect(() => { yukle(); }, [yukle]);
-  const geri = useCallback(() => { setSecili(null); yukle(); }, [yukle]);
+  const geri = useCallback(() => { setSecili(null); setRapor(false); yukle(); }, [yukle]);
 
   async function kaydet() {
     const d = sayi(donum);
@@ -91,6 +93,7 @@ export default function Orchards() {
     await yukle();
   }
 
+  if (rapor) return <Report onBack={geri} />;
   if (secili) return <Detay bahce={secili} onBack={geri} />;
 
   return (
@@ -102,6 +105,9 @@ export default function Orchards() {
         value={donum} onChangeText={setDonum} keyboardType="decimal-pad" />
       <Pressable style={s.dugme} onPress={kaydet}>
         <Text style={s.dugmeYazi}>Bahçe ekle</Text>
+      </Pressable>
+      <Pressable style={s.dugme} onPress={() => setRapor(true)}>
+        <Text style={s.dugmeYazi}>Verim raporu</Text>
       </Pressable>
       <FlatList
         data={bahceler}

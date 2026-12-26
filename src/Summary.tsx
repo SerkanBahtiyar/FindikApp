@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
+import Backup from './Backup';
 import { addExpense, addSale, deleteMove, laborTotal, listMoves, type Hareket } from './db/summary';
 import { s, tl } from './styles';
 
@@ -81,6 +82,7 @@ export default function Summary() {
         {girdi('Kg fiyatı (TL)', fiyat, setFiyat)}
       </View>
       <Pressable style={s.dugme} onPress={satisEkle}><Text style={s.dugmeYazi}>Satış ekle</Text></Pressable>
+      <Backup onRestore={yukle} />
     </View>
   );
 
