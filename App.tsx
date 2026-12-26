@@ -7,6 +7,7 @@ import { addWorker, listWorkers, type Worker } from './src/db/workers';
 import WorkerDetail from './src/WorkerDetail';
 import Attendance from './src/Attendance';
 import Orchards from './src/Orchards';
+import Weather from './src/Weather';
 import Summary from './src/Summary';
 import { s, tl } from './src/styles';
 
@@ -71,14 +72,14 @@ function Isciler() {
 }
 
 function Ana() {
-  const [sekme, setSekme] = useState<'isci' | 'bahce' | 'ozet'>('isci');
+  const [sekme, setSekme] = useState<'isci' | 'bahce' | 'ozet' | 'hava'>('isci');
   return (
     <View style={s.kok}>
-      {sekme === 'isci' ? <Isciler /> : sekme === 'bahce' ? <Orchards /> : <Summary />}
+      {sekme === 'isci' ? <Isciler /> : sekme === 'bahce' ? <Orchards /> : sekme === 'ozet' ? <Summary /> : <Weather />}
       <SafeAreaView edges={['bottom']} style={s.yanyana}>
-        {(['isci', 'bahce', 'ozet'] as const).map((k) => (
+        {(['isci', 'bahce', 'ozet', 'hava'] as const).map((k) => (
           <Pressable key={k} style={[s.sekme, sekme === k && s.sekmeSecili]} onPress={() => setSekme(k)}>
-            <Text style={s.ad}>{{ isci: 'İşçiler', bahce: 'Bahçeler', ozet: 'Özet' }[k]}</Text>
+            <Text style={s.ad}>{{ isci: 'İşçiler', bahce: 'Bahçeler', ozet: 'Özet', hava: 'Hava' }[k]}</Text>
           </Pressable>
         ))}
       </SafeAreaView>
