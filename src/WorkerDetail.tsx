@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { addPayment, addWorkDay, bugun, deleteRecord, listRecords, type Kayit } from './db/records';
 import type { Worker } from './db/workers';
+import Edit from './Edit';
 import { s, tl } from './styles';
 
 const adlar = { gun: 'Çalışma', avans: 'Avans', odeme: 'Ödeme' };
@@ -12,13 +13,14 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
   const db = useSQLiteContext();
   const [kayitlar, setKayitlar] = useState<Kayit[]>([]);
   const [tutar, setTutar] = useState('');
+  const [duzenle, setDuzenle] = useState(false);
 
   const yukle = useCallback(async () => setKayitlar(await listRecords(db, worker.id)), [db, worker.id]);
   useEffect(() => { yukle(); }, [yukle]);
   useEffect(() => {
-    const geri = BackHandler.addEventListener('hardwareBackPress', () => { onBack(); return true; });
+    const geri = BackHandler.addEventListener('hardwareBackPress', () => { if (duzenle) setDuzenle(false); else onBack(); return true; });
     return () => geri.remove();
-  }, [onBack]);
+  }, [onBack, duzenle]);
 
   const alacak = kayitlar.reduce((t, k) => t + (k.kind === 'gun' ? k.amount : -k.amount), 0);
 
@@ -61,10 +63,19 @@ export default function WorkerDetail({ worker, onBack }: { worker: Worker; onBac
     ]);
   }
 
+  if (duzenle) {
+    return (
+      <Edit table="workers" id={worker.id} name={worker.name} value={String(worker.daily_wage / 100)}
+        warning={alacak !== 0 ? `Hesap kapanmamış. Kalan alacak: ${tl(alacak)}` : 'İşçi listeden kaldırılır.'}
+        onDone={onBack} onCancel={() => setDuzenle(false)} />
+    );
+  }
+
   return (
     <SafeAreaView style={s.ekran}>
       <Pressable onPress={onBack}><Text style={s.ad}>‹ İşçiler</Text></Pressable>
       <Text style={s.baslik}>{worker.name}</Text>
+      <Pressable onPress={() => setDuzenle(true)}><Text style={s.ad}>Düzenle veya sil</Text></Pressable>
       <Text style={s.ad}>Kalan alacak: {tl(alacak)}</Text>
       <Pressable style={s.dugme} onPress={calisti}>
         <Text style={s.dugmeYazi}>Bugün çalıştı ({tl(worker.daily_wage)})</Text>
