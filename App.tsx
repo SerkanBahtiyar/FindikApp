@@ -5,6 +5,7 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { migrate } from './src/db/schema';
 import { addWorker, listWorkers, type Worker } from './src/db/workers';
 import WorkerDetail from './src/WorkerDetail';
+import Orchards from './src/Orchards';
 import { s, tl } from './src/styles';
 
 function Isciler() {
@@ -60,11 +61,27 @@ function Isciler() {
   );
 }
 
+function Ana() {
+  const [sekme, setSekme] = useState<'isci' | 'bahce'>('isci');
+  return (
+    <View style={s.kok}>
+      {sekme === 'isci' ? <Isciler /> : <Orchards />}
+      <SafeAreaView edges={['bottom']} style={s.yanyana}>
+        {(['isci', 'bahce'] as const).map((k) => (
+          <Pressable key={k} style={[s.sekme, sekme === k && s.sekmeSecili]} onPress={() => setSekme(k)}>
+            <Text style={s.ad}>{k === 'isci' ? 'İşçiler' : 'Bahçeler'}</Text>
+          </Pressable>
+        ))}
+      </SafeAreaView>
+    </View>
+  );
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
       <SQLiteProvider databaseName="findik.db" onInit={migrate}>
-        <Isciler />
+        <Ana />
       </SQLiteProvider>
     </SafeAreaProvider>
   );
